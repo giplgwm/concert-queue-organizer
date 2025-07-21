@@ -24,6 +24,8 @@ function drop(event) {
       sortCategoryByDate();
     } else if (category.id === 'Today' || category.id === 'Tomorrow') {
       sortCategoryBySched();
+    } else if (category.id === 'Unscheduled') {
+      sortCategoryByDue();
     }
     updateLocalStorage();
   }

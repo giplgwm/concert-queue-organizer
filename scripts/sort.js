@@ -61,7 +61,7 @@ function sortCategoryByDate() {
     }
     dateA = Date.parse(dateA)
     dateB = Date.parse(dateB)
-    
+
     if (isNaN(dateA) && isNaN(dateB)) {
       return 0;
     }
@@ -74,6 +74,40 @@ function sortCategoryByDate() {
     return dateA - dateB;
   });
   jobs.forEach(job => container.appendChild(job));
+}
+
+function sortCategoryByDue() {
+  category = 'Unscheduled'
+  let container = document.getElementById(category).querySelector('.dragbox');
+  let jobs = Array.from(container.children);
+  jobs.sort((a, b) => {
+    let dateA = a.getAttribute('data-note').slice(4);
+    let dateB = b.getAttribute('data-note').slice(4);
+    if (isNaN(dateA[0]) && isNaN(dateB[0])) {
+      return 0;
+    }
+    if (isNaN(dateA[0])) {
+      return 1;
+    }
+    if (isNaN(dateB[0])) {
+      return -1;
+    }
+    dateA = Date.parse(dateA)
+    dateB = Date.parse(dateB)
+
+    if (isNaN(dateA) && isNaN(dateB)) {
+      return 0;
+    }
+    if (isNaN(dateA)) {
+      return 1;
+    }
+    if (isNaN(dateB)) {
+      return -1;
+    }
+    return dateA - dateB;
+  });
+  jobs.forEach(job => container.appendChild(job));
+
 }
 
 function convertToMinutes(time, timezoneOffset) {

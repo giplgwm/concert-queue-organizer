@@ -1,33 +1,6 @@
-let string_prefix = `Job SearchExpand
-  Find a job
-  JobID	
-  Lecid	
-  Site ID	
-  Customer order number	
-  Account Name	
-  Site Name	
-  ID1	
-  Address	
-  ID2	
-  City	
-  ID3	
-  State	
-  ...
-  ID4	
-  Zip Code	
-  Job date:    Between	
-
-  Assigned to me		And	
-
-  Condition	
-  And	Or
-  Due Date Scheduled Date Completion Date 
-  Number of jobs: 19
-  Note: Double click on a row will load job to tabs
-  Job#	Account	CN#	SiteID	Sched.Date&Time 	Due Date	Cust# Last Update	CUD#	Pf	City	State	Status	EQ	 
-`
-
 function import_jobs(string_entered) {
+  let pmMode = false;
+  
   if (string_entered === '') {
     return;
   }
@@ -37,6 +10,17 @@ function import_jobs(string_entered) {
     string_fixed = string_entered.split("Pf	City	State	Status	EQ	")[1];
   } else {
     string_fixed = string_entered;
+  }
+
+  if (string_fixed.includes("Cust# Last Update	Sched.Date&Time")) {
+    console.log("PM QUEUE DETECTED")
+    pmMode = true;
+  } else {
+    console.log("PF queue detected!")
+  }
+
+  if (pmMode) {
+    string_fixed = string_fixed.trim().split("WT#	")[1]
   }
   const jobEntries = string_fixed.trim().split(/^|\n(?=\d+\t)/m);
   const timezonefinish = {
@@ -60,14 +44,30 @@ function import_jobs(string_entered) {
   }
 
   jobEntries.forEach(jobEntry => {
+    let status = ""
     const info = jobEntry.split('\t');
+    let date_str = ''
+    let due = ''
+    let city = ''
+    let state = ''
+    let pf = ''
+    if (pmMode) {
+      date_str = info[5]
+      due = info[6]
+      status = info[4]
+      city = info[10]
+      state = info[11]
+      pf = info[8]
+    } else { //Pf importing
+      date_str = info[4];
+      due = info[5];
+      status = info[6];
+      city = info[9];
+      state = info[10];
+    }
     const num = info[0];
-
-    let date_str = info[4];
-    const status = info[6];
-    const city = info[9];
-    const state = info[10];
     let sow = '';
+    /** 
     if (status.includes('Install')) {
       sow = 'Install';
     } else if (status.includes('Site Survey')) {
@@ -78,16 +78,17 @@ function import_jobs(string_entered) {
       sow = 'Issues';
     } else if (status.includes('On Hold')) {
       sow = 'On Hold';
-    } else if (status.includes('Extend and Test')) {
+    } else if (status.includes('Extend and')) {
       sow = 'Extend and Test';
     } else if (status.includes('Uninstall')) {
       sow = 'Uninstall';
     } else if (status.includes('Revisit')) {
       sow = 'Revisit';
-    }
-    if (sow === '') {
-      console.log(status)
-    }
+    } else if (status.includes('Status')) {
+      sow = status;
+      }
+      */
+    sow = status || ""
 
     let category = '';
     let time = '';
@@ -95,9 +96,10 @@ function import_jobs(string_entered) {
     let date_note = '';
 
     try {
-      if (date_str.length < 5) {
+      if (date_str.length < 5 || status.includes('Issue') || status.includes("Status") || status.trim() == "" || status.includes("Order - To")) {
         date = ''
         category = 'Unscheduled'
+        date_note = 'Due: ' + due
       }
       else {
         let timezone_str = date_str.split(' ').pop().replace('D', 'S');
@@ -130,7 +132,7 @@ function import_jobs(string_entered) {
         } else if (date > tomorrow) {
           category = 'Scheduled'
         }
-        if (status.includes('Completed') || status.includes('Issue')) {
+        if (status.includes('Completed')) {
           category = 'Completed'
         }
         let hours = date.getHours();
@@ -160,6 +162,12 @@ function import_jobs(string_entered) {
     } catch (TypeError) {
       return;
     } finally {
+      /*console.log(
+        "num: ", num,
+        "category: ", category,
+        "Status: ", sow,
+        info
+      )**/
       if (category !== '') {
         if (document.getElementById(num) !== null) {
           if (document.getElementById(num).parentElement.parentElement.id !== category) {
@@ -167,11 +175,15 @@ function import_jobs(string_entered) {
           }
           else return;
         }
-        new Job(num, category, false, sow, time, timeZone, date_note, city, state);
+        if (pf) {
+          date_note += "\n" + pf.replace("P1", "")
+        }
+        job = new Job(num, category, false, sow, time, timeZone, date_note, city, state);
       }
     }
 
   });
   sortCategoryBySched();
   sortCategoryByDate();
+  sortCategoryByDue();
 }

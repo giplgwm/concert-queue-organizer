@@ -10,6 +10,7 @@ function initializeQueue() {
     const queueItems = JSON.parse(savedQueue);
     queueItems.forEach(item => new Job(item.num, item.category, item.done, item.sow, item.time, item.timezone, item.note, item.city, item.state));
     sortCategoryBySched();
+    sortCategoryByDue();
   }
 }
 
